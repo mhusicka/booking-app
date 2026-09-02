@@ -802,10 +802,11 @@ function changeMonth(delta) {
 
 async function setNow() { 
     await refreshDataSilent(); 
-    const now = new Date(); 
+    // +1 minuta, ať „TEĎ“ nepadne hned do validace minulosti (čas je jen na minuty)
+    const soon = new Date(Date.now() + 60 * 1000);
      
-    let checkDate = now.toLocaleDateString('en-CA'); 
-    let checkTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`; 
+    let checkDate = soon.toLocaleDateString('en-CA'); 
+    let checkTime = `${String(soon.getHours()).padStart(2,'0')}:${String(soon.getMinutes()).padStart(2,'0')}`; 
 
     let isOccupied = true; 
     let iterations = 0; 
@@ -848,12 +849,20 @@ function formatCzDate(iso) {
 function getDefaultStartTimeForDate(dateStr) {
     const todayStr = new Date().toLocaleDateString('en-CA');
     if (dateStr > todayStr) return "06:00";
-    const now = new Date();
-    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    // Dnes: nejdřívější rozumný start = za 1 minutu (kvůli minutové přesnosti inputu)
+    const soon = new Date(Date.now() + 60 * 1000);
+    return `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`;
 }
 
 function isStartInPast(dateStr, timeStr) {
-    return new Date(`${dateStr}T${timeStr}:00`).getTime() < Date.now();
+    const startMs = new Date(`${dateStr}T${timeStr}:00`).getTime();
+    const now = new Date();
+    // Porovnání na celé minuty + 1 min tolerance na vyplnění formuláře
+    const nowFloor = new Date(
+        now.getFullYear(), now.getMonth(), now.getDate(),
+        now.getHours(), now.getMinutes(), 0, 0
+    ).getTime();
+    return startMs < nowFloor - 60 * 1000;
 } 
 
 function validateInput(id, msg) {

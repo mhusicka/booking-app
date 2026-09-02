@@ -163,7 +163,14 @@ async function checkOverlap(startStr, endStr, excludeId = null) {
 }
 
 function isReservationStartInPast(startDate, time) {
-    return new Date(`${startDate}T${time}:00`).getTime() < Date.now();
+    const startMs = new Date(`${startDate}T${time}:00`).getTime();
+    const now = new Date();
+    // Stejná tolerance jako frontend: celé minuty + 1 min na vyplnění formuláře
+    const nowFloor = new Date(
+        now.getFullYear(), now.getMonth(), now.getDate(),
+        now.getHours(), now.getMinutes(), 0, 0
+    ).getTime();
+    return startMs < nowFloor - 60 * 1000;
 }
 
 function calculateRentalDays(startDate, endDate, time, endTime) {
