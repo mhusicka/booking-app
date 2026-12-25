@@ -4,14 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vozík 24/7 - Půjčovna přívěsných vozíků Mohelnice</title>
+    <meta name="description" content="Samoobslužná půjčovna přívěsného vozíku v Mohelnici. Rezervujte online, zaplaťte kartou, PIN k zámku přijde e-mailem. Vyzvednutí ve dne i v noci.">
+    <link rel="canonical" href="https://www.vozik247.cz/">
+    <meta property="og:title" content="Vozík 24/7 – půjčovna přívěsného vozíku Mohelnice">
+    <meta property="og:description" content="Rezervace online, platba kartou, PIN k zámku e-mailem. Nonstop.">
+    <meta property="og:url" content="https://www.vozik247.cz/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="cs_CZ">
     <link rel="icon" type="image/png" href="/favicon.png">
-    <script type="text/javascript">
-        (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", "y8ia3exxfq");
-    </script>
+    <script src="/consent.js" defer></script>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -140,6 +141,7 @@
         }
     </script>
     <div class="main-container">
+        <div id="page-notice" class="page-notice" role="alert" hidden></div>
         
         <img src="logo.svg" alt="Logo Vozík 24/7" style="display: block; margin: -20px auto 20px; max-width: 250px;">
 
@@ -171,7 +173,7 @@
                     <div class="feature-item">
                         <div class="feature-default">
                             <i class="fa-solid fa-tag feature-icon"></i>
-                            <strong>235 Kč / den</strong>
+                            <strong><span class="current-price">235</span> Kč / den</strong>
                             <span>Žádné skryté poplatky.</span>
                         </div>
                         <div class="feature-hover">
@@ -214,6 +216,16 @@
                     </div>
                 </a>
             </div>
+
+                <div class="partner-teaser" data-partner hidden>
+                    <div class="partner-teaser-label">Pro majitele vozíků</div>
+                    <h2>Máte vozík?</h2>
+                    <p>
+                        Chcete ho půjčovat 24/7 jako my — bez stání u něj?<br>
+                        Ozvěte se nám a třeba to dáme dohromady.
+                    </p>
+                    <a href="pro-majitele.html" class="btn-outline" style="border-color: #bfa37c; color: #bfa37c;">Jak se připojit →</a>
+                </div>
         </div>
 
         <div class="content-wrapper">
@@ -369,8 +381,10 @@
                 <h3>Informace</h3>
                 <p><a href="instructions.html">Návod k použití</a></p>
                 <p><a href="pricelist.html" target="_blank">Ceník služeb</a></p>
+                <p data-partner hidden><a href="pro-majitele.html">Pro majitele vozíků</a></p>
                 <p><a href="conditions.html" target="_blank">Obchodní podmínky</a></p>
                 <p><a href="privacy.html" target="_blank">Ochrana údajů</a></p>
+                <p><a href="javascript:void(0)" onclick="openConsent()">Nastavení měření</a></p>
                 <p>
                     <a href="javascript:void(0)" onclick="scrollToCheck()" style="color: #bfa37c; font-weight: bold; text-decoration: none;">
                         <i class="fa-solid fa-arrow-up"></i> Máte už rezervaci?
@@ -398,8 +412,6 @@
             © 2025 Vozík 24/7 Mohelnice. Všechna práva vyhrazena.
         </div>
     </footer>
-    <script src="https://gw.sandbox.gopay.com/gp-gw/js/embed.js"></script>
-    
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/cs.js"></script>
     

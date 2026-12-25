@@ -141,12 +141,39 @@ async function loadGlobalConfig() {
                 el.innerText = PRICE_PER_DAY;
             });
         }
+        if (config.partnerPages) {
+            document.querySelectorAll('[data-partner]').forEach(el => { el.hidden = false; });
+        }
     } catch (e) {
         console.error("Chyba při načítání globální ceny.");
     }
 }
 
+// Zpráva po návratu z platební brány (?error=...)
+function showReturnNotice() {
+    const texts = {
+        payment_failed: "Platba neproběhla, takže rezervace nevznikla. Termín můžete zkusit zaplatit znovu.",
+        extension_failed: "Doplatek neproběhl. Původní rezervace platí beze změny.",
+        not_found: "Tuto platbu jsme nenašli. Pokud vám odešly peníze, zavolejte prosím na +420 702 024 786.",
+        server: "Stav platby se teď nepodařilo ověřit. Pokud jste zaplatili, PIN vám přijde e-mailem během několika minut. Neplaťte prosím znovu."
+    };
+    const url = new URL(window.location.href);
+    const text = texts[url.searchParams.get("error")];
+    const box = document.getElementById("page-notice");
+    if (!text || !box) return;
+    box.textContent = text;
+    box.hidden = false;
+    url.searchParams.delete("error");
+    window.history.replaceState(null, "", url);
+}
+
+// Návrat tlačítkem Zpět z brány: prohlížeč obnoví stránku i s tlačítkem „ČEKEJTE...“
+window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+});
+
 async function init() {
+    showReturnNotice();
     await loadGlobalConfig();
     await updateCalendar();
 

@@ -62,7 +62,7 @@ test.describe('API validace termínů a ceny', () => {
 
   test('POST /api/verify-password ověří debug heslo', async ({ request }) => {
     const ok = await request.post('/api/verify-password', {
-      data: { password: process.env.DEBUG_PASSWORD || 'Test' },
+      data: { password: 'test-debug' },
     });
     expect(ok.ok()).toBeTruthy();
 

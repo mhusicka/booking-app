@@ -5,82 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Moje Rezervace - Vozík 24/7</title>
     <link rel="icon" type="image/png" href="/favicon.png">
-    <script type="text/javascript">
-        (function(c,l,a,r,i,t,y){
-            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", "y8ia3exxfq");
-    </script>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { background: #f4f4f4; }
         .check-container { max-width: 500px; margin: 40px auto; padding: 20px; }
-        
         .detail-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1); position: relative; }
-        
         .status-header { padding: 15px; text-align: center; font-weight: 800; color: white; text-transform: uppercase; font-size: 14px; letter-spacing: 1px; }
         .bg-active { background: #28a745; }
         .bg-future { background: #17a2b8; }
         .bg-ended { background: #6c757d; }
         .bg-processing { background: #f39c12; } /* Nová oranžová barva pro zpracování */
-
         .detail-body { padding: 30px 20px; text-align: center; }
-        
         .pin-wrapper { background: #fffdfa; border: 2px dashed #bfa37c; padding: 20px; border-radius: 10px; margin: 20px 0; }
         .pin-label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 2px; display: block; margin-bottom: 5px; }
         .pin-value { font-size: 48px; font-weight: 800; color: #333; letter-spacing: 8px; line-height: 1; }
-        
         /* Nový styl pro informační okno o probíhající platbě */
         .processing-alert { background: #fff3cd; border: 2px dashed #ffeeba; color: #856404; padding: 20px; border-radius: 10px; margin: 20px 0; font-size: 13px; text-align: left; line-height: 1.5; display: none; }
         .processing-alert strong { display: block; margin-bottom: 8px; font-size: 15px; color: #664d03; }
-
         .info-row { display: flex; justify-content: space-between; border-bottom: 1px solid #f0f0f0; padding: 15px 0; font-size: 14px; }
         .info-row:last-child { border-bottom: none; }
         .info-label { color: #888; }
         .info-val { font-weight: 600; color: #333; text-align: right; }
-
         .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
         .btn-action { padding: 12px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 13px; }
         .btn-map { background: #f0f0f0; color: #333; }
         .btn-sos { background: #ffebeb; color: #d63031; }
-        
         .instructions-mini { margin-top: 25px; background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: left; font-size: 13px; color: #555; }
         .instructions-mini i { color: #bfa37c; width: 20px; text-align: center; margin-right: 5px; }
         .instructions-mini li { margin-bottom: 8px; list-style: none; }
-
         .loader { text-align: center; margin-top: 50px; color: #bfa37c; font-size: 1.2rem; }
     </style>
 </head>
 <body>
-
 <div class="check-container">
-    
     <div id="loader" class="loader">
         <i class="fa-solid fa-circle-notch fa-spin"></i> Načítám rezervaci...
     </div>
-
     <div id="detail-section" class="detail-card" style="display: none;">
         <div id="status-bar" class="status-header bg-future">...</div>
-        
         <div class="detail-body">
             <p style="margin:0; color:#aaa; font-size:12px; text-transform:uppercase;">ID Rezervace</p>
             <h1 id="out-id" style="margin:5px 0 20px 0; color:#333; letter-spacing:2px;">---</h1>
-
             <!-- Informační okno o probíhající platbě (skryté ve výchozím stavu) -->
-            <div id="processing-alert" class="processing-alert">
-                <strong><i class="fa-solid fa-hourglass-half fa-spin"></i> Čekáme na schválení platby</strong>
-                Zpracování transakce může bankou trvat několik minut. Jakmile platba úspěšně projde, <strong>zašleme Vám hotový PIN kód k zámku i s potvrzením na e-mail</strong>. Tuto stránku můžete nyní bezpečně zavřít.
+            <div id="processing-alert" class="processing-alert" role="status">
+                <strong id="wait-title">Čekáme na schválení platby</strong>
+                <span id="wait-text"></span>
             </div>
-
             <!-- Standardní okno s PINem -->
             <div id="pin-wrapper" class="pin-wrapper">
                 <span class="pin-label">PIN K ZÁMKU</span>
                 <span id="out-pin" class="pin-value">---</span>
             </div>
-
             <div class="info-group">
                 <div class="info-row">
                     <span class="info-label">Vyzvednutí:</span>
@@ -99,7 +76,6 @@
                     <span class="info-val">Vozík č. 1 (Agados)</span>
                 </div>
             </div>
-
             <div class="action-grid">
                 <a href="https://www.google.com/maps/search/?api=1&query=Dubová+1490/2,+Mohelnice" target="_blank" class="btn-action btn-map">
                     <i class="fa-solid fa-location-arrow"></i> Navigovat
@@ -108,8 +84,7 @@
                     <i class="fa-solid fa-phone"></i> Pomoc
                 </a>
             </div>
-
-            <div class="instructions-mini">
+            <div id="unlock-help" class="instructions-mini">
                 <strong><i class="fa-solid fa-circle-info"></i> Jak odemknout?</strong>
                 <ul style="padding:0; margin:10px 0 0 0;">
                     <li><i class="fa-solid fa-hand-pointer"></i> 1. Probuďte zámek dotykem na klávesnici.</li>
@@ -117,129 +92,129 @@
                     <li><i class="fa-solid fa-unlock"></i> 3. Zámek se odemkne do 2 vteřin.</li>
                 </ul>
             </div>
-
             <button onclick="goHome()" style="background:none; border:none; color:#aaa; margin-top:20px; cursor:pointer; font-size:12px;">
                 <i class="fa-solid fa-xmark"></i> Zavřít
             </button>
         </div>
     </div>
-
 </div>
-
 <script>
     const API_BASE = "";
-
     window.onload = () => {
         const urlParams = new URLSearchParams(window.location.search);
         const urlId = urlParams.get('id');
-        
         if (urlId) {
             fetchBooking(urlId);
         } else {
             goHome();
         }
     };
-
     function goHome() {
         window.location.href = "index.html";
     }
-
+    let shown = false;
     async function fetchBooking(code) {
         try {
-            const res = await fetch(`${API_BASE}/api/check/${code.trim()}`);
-            
+            const res = await fetch(`${API_BASE}/api/check/${encodeURIComponent(code.trim())}`);
             if (!res.ok) {
+                if (shown) { setTimeout(() => fetchBooking(code), 15000); return; }
                 const errorData = await res.json().catch(() => null);
                 alert("Rezervace nebyla nalezena: " + (errorData?.error || 'Zkuste to znovu.'));
                 goHome();
                 return;
             }
-
             const data = await res.json();
             document.getElementById('loader').style.display = "none";
-            showDetail(data);
-
+            shown = true;
+            // Dokud není PIN hotový, stránka se sama ptá znovu
+            if (showDetail(data)) setTimeout(() => fetchBooking(code), 10000);
         } catch (e) {
             console.error(e);
+            if (shown) { setTimeout(() => fetchBooking(code), 15000); return; }
             alert("Chyba připojení k serveru.");
             goHome();
         }
     }
-
     function formatCzDate(isoDate) {
         if (!isoDate) return "";
         const [year, month, day] = isoDate.split('-');
         return `${day}.${month}.${year}`;
     }
-
     function getCzechNoun(count, one, few, many) {
         if (count === 1) return one;
         if (count >= 2 && count <= 4) return few;
         return many;
     }
-
     function showDetail(data) {
         document.getElementById('detail-section').style.display = 'block';
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const isProcessingUrl = urlParams.get('payment') === 'processing';
-
         document.getElementById('out-id').innerText = data.reservationCode;
         document.getElementById('out-pin').innerText = data.passcode || '---';
-
         const startDate = data.startDate;
         const endDate = data.endDate;
         const startTime = data.time;
         const endTime = data.endTime;
-
         document.getElementById('out-start').innerText = `${formatCzDate(startDate)} ${startTime}`;
         document.getElementById('out-end').innerText = `${formatCzDate(endDate)} ${endTime}`;
-
         const d1 = new Date(`${startDate}T${startTime}:00`);
         const d2 = new Date(`${endDate}T${endTime}:00`);
         let diffMs = d2 - d1;
         if (diffMs < 0) diffMs = 0;
-        
         const totalHours = Math.ceil(diffMs / (1000 * 60 * 60));
         let days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
         if (totalHours > 0 && days < 1) days = 1;
-        
         const dayStr = getCzechNoun(days, "den", "dny", "dní");
         const hourStr = getCzechNoun(totalHours, "hodina", "hodiny", "hodin");
         document.getElementById('out-duration').innerText = `${days} ${dayStr} (${totalHours} ${hourStr})`;
-        
         const statusEl = document.getElementById('status-bar');
         const now = new Date();
+        const pinWrapper = document.getElementById('pin-wrapper');
+        const waitBox = document.getElementById('processing-alert');
+        const setState = (text, cls, { pin = false, title = "", info = "" } = {}) => {
+            statusEl.innerText = text;
+            statusEl.className = "status-header " + cls;
+            pinWrapper.style.display = pin ? 'block' : 'none';
+            document.getElementById('unlock-help').style.display = pin ? 'block' : 'none';
+            waitBox.style.display = title ? 'block' : 'none';
+            document.getElementById('wait-title').innerText = title;
+            document.getElementById('wait-text').innerText = info;
+        };
 
-        // LOGIKA PRO ZOBRAZENÍ STAVU
+        // Vrací true, když má smysl stav za chvíli načíst znovu
+        const hasPin = !!data.passcode;
         if (data.paymentStatus === 'CANCELED') {
-            statusEl.innerText = "ZRUŠENO / NEZAPLACENO";
-            statusEl.className = "status-header bg-ended";
-            document.getElementById('out-pin').innerText = "---";
-        } else if (data.paymentStatus === 'PENDING' || isProcessingUrl) {
-            // Stav: Platba se zpracovává
-            statusEl.innerText = "PLATBA SE ZPRACOVÁVÁ";
-            statusEl.className = "status-header bg-processing";
-            document.getElementById('pin-wrapper').style.display = 'none';
-            document.getElementById('processing-alert').style.display = 'block';
+            setState("ZRUŠENO / NEZAPLACENO", "bg-ended");
+        } else if (data.paymentStatus === 'REFUND_NEEDED') {
+            setState("TERMÍN UŽ NEBYL VOLNÝ", "bg-ended", {
+                title: "Platbu vám vrátíme",
+                info: "Platba dorazila až po uvolnění termínu, který si mezitím rezervoval někdo jiný. Peníze vám vrátíme na kartu. Omlouváme se."
+            });
+        } else if (data.paymentStatus !== 'PAID') {
+            setState("PLATBA SE ZPRACOVÁVÁ", "bg-processing", {
+                title: "Čekáme na potvrzení platby",
+                info: "Bance to může trvat několik minut. PIN se zobrazí tady a přijde i e-mailem. Stránku můžete klidně zavřít."
+            });
+            return true;
+        } else if (data.archived || (now > d2 && !hasPin)) {
+            setState("REZERVACE UKONČENA", "bg-ended");
         } else if (now > d2) {
-            statusEl.innerText = "REZERVACE UKONČENA";
-            statusEl.className = "status-header bg-ended";
-        } else if (now < d1) {
-            statusEl.innerText = "REZERVACE BUDE AKTIVNÍ";
-            statusEl.className = "status-header bg-future";
-            // Zajištění, že se ukáže PIN blok, pokud bychom ho předtím skryli
-            document.getElementById('pin-wrapper').style.display = 'block';
-            document.getElementById('processing-alert').style.display = 'none';
+            setState("ČAS VRÁCENÍ VYPRŠEL", "bg-ended", { pin: true });
+        } else if (!hasPin) {
+            setState("PLATBA PŘIJATA", "bg-processing", data.pinPending ? {
+                title: "PIN k zámku připravujeme",
+                info: "Jakmile ho zámek potvrdí, zobrazí se tady a přijde e-mailem. Jste už u vozíku a nechcete čekat? Zavolejte nám."
+            } : { title: "PIN teď není k dispozici", info: "Zavolejte nám prosím, pomůžeme vám." });
+            return data.pinPending;
         } else {
-            statusEl.innerText = "REZERVACE JE AKTIVNÍ";
-            statusEl.className = "status-header bg-active";
-            // Zajištění, že se ukáže PIN blok
-            document.getElementById('pin-wrapper').style.display = 'block';
-            document.getElementById('processing-alert').style.display = 'none';
+            const upcoming = now < d1;
+            setState(upcoming ? "REZERVACE BUDE AKTIVNÍ" : "REZERVACE JE AKTIVNÍ", upcoming ? "bg-future" : "bg-active", {
+                pin: true,
+                title: data.pinPending ? "Měníme PIN podle nového termínu" : "",
+                info: data.pinPending ? "Zatím platí tento PIN. Nový vám pošleme e-mailem." : ""
+            });
+            return data.pinPending;
         }
+        return false;
     }
 </script>
-
 </body>
 </html>

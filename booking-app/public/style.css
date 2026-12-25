@@ -136,6 +136,36 @@ input:not([type="checkbox"]), select { width: 100%; padding: 12px; border: 1px s
 .step-number { width: 60px; height: 60px; background: #bfa37c; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; font-size: 1.5rem; font-weight: bold; }
 .map-container { border-radius: 12px; overflow: hidden; border: 1px solid #ddd; margin-top: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
 
+/* Lákadlo pro majitele — lehký text pod kartami, bez rámečku */
+.partner-teaser {
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 1px solid #eee;
+    text-align: center;
+}
+.partner-teaser-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #bfa37c;
+    margin-bottom: 10px;
+}
+.partner-teaser h2 {
+    color: #333;
+    margin: 0 0 10px;
+    font-size: 1.35rem;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.partner-teaser p {
+    color: #666 !important;
+    max-width: 520px !important;
+    margin: 0 auto 20px !important;
+    line-height: 1.6;
+    font-size: 1rem !important;
+}
+
 /* 6. PATIČKA */
 .site-footer { background-color: #222; color: #ccc; padding: 60px 20px 30px; border-top: 4px solid #bfa37c; font-size: 0.9rem; }
 .footer-content { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px; }
@@ -322,3 +352,17 @@ input:not([type="checkbox"]), select { width: 100%; padding: 12px; border: 1px s
     color: white;
     border-color: #bfa37c;
 }
+
+.page-notice {
+    background: #fff3cd;
+    color: #664d03;
+    border: 1px solid #ffe08a;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 30px;
+    text-align: center;
+    font-weight: 600;
+    line-height: 1.5;
+}
+[hidden] { display: none !important; }
+.feature-item strong .current-price { display: inline; font: inherit; color: inherit; margin: 0; }

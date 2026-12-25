@@ -18,6 +18,7 @@ async function main() {
 
   const reservations = await db.collection("reservations").find({}).toArray();
   const settings = await db.collection("settings").find({}).toArray();
+  const partners = await db.collection("partnerapplications").find({}).toArray();
 
   fs.writeFileSync(
     path.join(outDir, "reservations.json"),
@@ -27,6 +28,11 @@ async function main() {
   fs.writeFileSync(
     path.join(outDir, "settings.json"),
     JSON.stringify(settings, null, 2),
+    "utf8"
+  );
+  fs.writeFileSync(
+    path.join(outDir, "partnerapplications.json"),
+    JSON.stringify(partners, null, 2),
     "utf8"
   );
   fs.writeFileSync(

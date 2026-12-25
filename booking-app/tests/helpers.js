@@ -1,5 +1,5 @@
-const DEBUG_PASSWORD = process.env.DEBUG_PASSWORD || 'Test';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const DEBUG_PASSWORD = 'test-debug';
+const ADMIN_PASSWORD = 'test-admin';
 
 /**
  * Odemkne debug zámek webu (testing-lock overlay).

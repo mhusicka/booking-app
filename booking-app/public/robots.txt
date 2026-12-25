@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /check.html
+Disallow: /cedule.html
+
+Sitemap: https://www.vozik247.cz/sitemap.xml

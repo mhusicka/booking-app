@@ -79,6 +79,8 @@ test.describe('Rezervační stránka', () => {
       await page.locator('.btn-gap-option').first().click();
     }
 
+    // počkat, až kalendář dopočítá konec, jinak by ruční čas přepsal
+    await expect(page.locator('#date-end-text')).not.toHaveText('-');
     await page.fill('#inp-time', '00:01');
     await page.locator('#inp-time').dispatchEvent('change');
 

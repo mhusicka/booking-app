@@ -434,29 +434,56 @@
         // --- AUTENTIZACE A PRŮCHOD DO ADMINA ---
         function login(event) {
             if (event) event.preventDefault(); // Zabrání obnovení stránky při odeslání formuláře
-            const p = document.getElementById("admin-pass").value;
-            localStorage.setItem("adminPass", p); // Uloží heslo do localStorage (není bezpečné pro citlivé aplikace!)
-            checkAuth(); // Ověří heslo a zkusí načíst data
+            const input = document.getElementById("admin-pass");
+            fetch("/admin/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: input.value })
+            }).then(async res => {
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(data.error || "Špatné heslo");
+                    return;
+                }
+                input.value = "";
+                checkAuth(); // Přihlášení drží cookie, kterou JavaScript nevidí
+            }).catch(() => alert("Heslo se nepodařilo ověřit, server neodpovídá."));
         }
-        function logout() {
-            localStorage.removeItem("adminPass"); // Odstraní heslo z localStorage
+        async function logout() {
+            await fetch("/admin/logout", { method: "POST" }).catch(() => {});
             location.reload(); // Obnoví stránku, zobrazí přihlašovací formulář
         }
 
-        async function checkAuth() {
-            const pass = localStorage.getItem("adminPass");
-            if (!pass) return; // Pokud heslo není, nic neděláme (zůstaneme na přihlašovací obrazovce)
-            try {
-                // Zkusí načíst data z administrátorské routy, což zároveň ověří heslo (díky checkAdmin middleware na serveru)
-                const res = await fetch("/admin/reservations", {
-                    headers: { "x-admin-password": pass } // Heslo se posílá v hlavičce
-                });
+        // Text od zákazníka se do stránky smí vložit jen takto
+        function esc(value) {
+            return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        }
 
-                if (res.status === 403) { // Pokud server vrátí 403 Forbidden, heslo je špatné
-                    alert("Špatné heslo");
-                    localStorage.removeItem("adminPass");
+        // Volání serveru; při chybě ukáže důvod a vrátí null
+        async function adminCall(url, method, body) {
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: { "Content-Type": "application/json" },
+                    body: body ? JSON.stringify(body) : undefined
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) return data;
+                alert("❌ " + (data.error || "Chyba serveru."));
+            } catch (e) { alert("❌ Server neodpovídá."); }
+            return null;
+        }
+
+        async function checkAuth() {
+            localStorage.removeItem("adminPass"); // Úklid hesla uloženého starší verzí
+            try {
+                const res = await fetch("/admin/reservations");
+                if (res.status === 403) { // Nepřihlášeno nebo vypršelo přihlášení
+                    document.getElementById("login-section").style.display = "";
+                    document.getElementById("admin-content").style.display = "none";
                     return;
                 }
+                if (!res.ok) throw new Error("HTTP " + res.status);
 
                 allReservations = await res.json(); // Načte všechna data rezervací
 
@@ -572,8 +599,7 @@
                     const response = await fetch('/admin/toggle-lock', {
                         method: 'POST',
                         headers: {
-                            'Content-Type': 'application/json',
-                            'x-admin-password': localStorage.getItem('adminPass') // Poslání hesla admina v hlavičce
+                            'Content-Type': 'application/json'
                         },
                         body: JSON.stringify({ locked: !isLocked }) // Odeslání nového stavu (opačného)
                     });
@@ -599,19 +625,10 @@
             const price = document.getElementById("daily-price").value; // Hodnota denní ceny z inputu
             localStorage.setItem("taxRate", tax); // Uložení do localStorage
             localStorage.setItem("dailyPrice", price); // Uložení do localStorage
-            try {
-                // Odeslání nových nastavení na server
-                await fetch("/admin/settings", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "x-admin-password": localStorage.getItem("adminPass") // Heslo admina
-                    },
-                    body: JSON.stringify({ taxRate: tax, dailyPrice: price }) // Odesílaná data
-                });
-                alert("Uloženo."); // Potvrzení
+            if (await adminCall("/admin/settings", "POST", { taxRate: tax, dailyPrice: price })) {
+                alert("Uloženo.");
                 recalculateAll(); // Přepočítání statistik s novými hodnotami
-            } catch(e) { alert("Chyba."); } // Zobrazení chyby
+            }
         }
 
         // --- VÝPOČET CENY (stejná logika jako na serveru) ---
@@ -774,7 +791,7 @@
 
             // Zobrazí informaci o vybrané rezervaci dole pod kalendářem
             const infoBox = document.getElementById("selected-res-info");
-            document.getElementById("selected-res-text").innerHTML = `<b>Vybráno:</b> ${r.name} (${r.reservationCode})<br>Termín: ${new Date(r.startDate).toLocaleDateString("cs-CZ")} - ${new Date(r.endDate).toLocaleDateString("cs-CZ")}`;
+            document.getElementById("selected-res-text").innerHTML = `<b>Vybráno:</b> ${esc(r.name)} (${esc(r.reservationCode)})<br>Termín: ${new Date(r.startDate).toLocaleDateString("cs-CZ")} - ${new Date(r.endDate).toLocaleDateString("cs-CZ")}`;
             infoBox.style.display = "flex"; // Zobrazí element
         }
 
@@ -804,7 +821,7 @@
                     statusText = "Doplatek...";
                     statusClass = "b-pending";
                     const pendingDate = `${new Date(r.pendingExtension.newStartDate).toLocaleDateString("cs-CZ")} - ${new Date(r.pendingExtension.newEndDate).toLocaleDateString("cs-CZ")}`;
-                    pendingInfoHtml = `<div style="font-size:9px; margin-top:3px; color:#d35400;">Návrh: ${pendingDate}<br>+${r.pendingExtension.surcharge} Kč</div>`;
+                    pendingInfoHtml = `<div style="font-size:9px; margin-top:3px; color:#d35400;">Návrh: ${pendingDate}<br>+${Number(r.pendingExtension.surcharge)} Kč</div>`;
                 } else if (r.paymentStatus === 'PAID') {
                     statusClass = "b-paid"; statusText = "Zaplaceno";
                     // Přičtení k celkovým statistikám
@@ -813,7 +830,13 @@
                     tTax += vals.tax;
                     tNet += vals.net;
                 } else if (r.paymentStatus === 'CANCELED') {
-                    statusClass = "b-canceled"; statusText = "Zrušeno";
+                    statusClass = "b-canceled"; statusText = r.refundHandled ? "Vráceno" : "Zrušeno";
+                } else if (r.paymentStatus === 'REFUND_NEEDED') {
+                    statusClass = "b-canceled"; statusText = "Vrátit peníze!";
+                }
+                const refundNeeded = r.paymentStatus === 'REFUND_NEEDED' || !!(r.pendingExtension && r.pendingExtension.refundNeeded);
+                if (refundNeeded && r.paymentStatus === 'PAID') {
+                    pendingInfoHtml = `<div style="font-size:10px; margin-top:3px; color:#c62828;"><b>Vrátit doplatek ${Number(r.pendingExtension.surcharge)} Kč</b></div>`;
                 }
 
                 // Určení, zda je rezervace aktuální
@@ -828,7 +851,7 @@
 
                 // Formátování termínu
                 const endTimeDisplay = r.endTime || r.time; // Pokud není endTime, použije se time
-                const termStr = `<span style="color:#555">${new Date(r.startDate).toLocaleDateString("cs-CZ")}</span> <b>${r.time}</b><br><small>do</small> <span style="color:#555">${new Date(r.endDate).toLocaleDateString("cs-CZ")}</span> <b>${endTimeDisplay}</b>`;
+                const termStr = `<span style="color:#555">${new Date(r.startDate).toLocaleDateString("cs-CZ")}</span> <b>${esc(r.time)}</b><br><small>do</small> <span style="color:#555">${new Date(r.endDate).toLocaleDateString("cs-CZ")}</span> <b>${esc(endTimeDisplay)}</b>`;
 
                 // Určení stavu PINu (čeká, aktivní, ukončen, chyba)
                 const now = new Date();
@@ -839,7 +862,9 @@
                               (now <= endDt && r.paymentStatus === 'PAID') ? '<span class="pin-stat pin-active">🟢 Aktivní</span>' : // Pokud je rezervace aktivní
                               '<span class="pin-stat pin-end">⚫ Ukončen</span>'; // Pokud rezervace skončila
                 if (r.paymentStatus === 'CANCELED') pinHtml = '<span class="pin-stat pin-end">Zrušeno</span>'; // Pokud je zrušená
-                if (!r.keyboardPwdId && r.paymentStatus === 'PAID') { // Pokud je zaplacená, ale nemá ID zámku (chyba při synchronizaci)
+                const pinFailed = r.paymentStatus === 'PAID' && now <= endDt && !r.archived && (!r.keyboardPwdId || r.pinPending);
+                if (r.archived) pinHtml = '<span class="pin-stat pin-end">⚫ Ukončen</span>';
+                if (pinFailed) { // Pokud je zaplacená, ale nemá ID zámku (chyba při synchronizaci)
                     pinHtml = '<span class="pin-stat pin-error">❗ Chyba zámku</span>';
                 }
 
@@ -857,20 +882,23 @@
                 };
 
                 // Odkaz pro zobrazení rezervace jako zákazník
-                const checkLink = `<a href="/check.html?id=${r.reservationCode}" target="_blank" class="col-id" title="Zobrazit jako zákazník">${r.reservationCode || '???'}</a>`;
+                const checkLink = `<a href="/check.html?id=${encodeURIComponent(r.reservationCode)}" target="_blank" class="col-id" title="Zobrazit jako zákazník">${esc(r.reservationCode || '???')}</a>`;
 
                 // Tlačítka akcí
                 let actionBtn = ""; // Proměnná pro tlačítka akcí
                 // Pokud je PIN neplatný nebo chybí a rezervace je zaplacená, zobrazí se tlačítko pro opakování nastavení PINu
-                if (!r.keyboardPwdId && r.paymentStatus === 'PAID') {
+                if (refundNeeded) {
+                     actionBtn = `<button onclick="markRefunded('${r._id}')" class="btn btn-restore" title="Peníze jsem v GoPay vrátil"><i class="fa-solid fa-check"></i></button>`;
+                }
+                else if (pinFailed) {
                      actionBtn = `<button onclick="retryPin('${r._id}')" class="btn btn-restore" title="Zkusit znovu nastavit PIN"><i class="fa-solid fa-rotate-right"></i></button>`;
                 }
                 // Pokud je PIN platný, rezervace zaplacená, ale už skončila, zobrazí se tlačítko pro obnovení
-                else if (r.keyboardPwdId && r.paymentStatus === 'PAID' && now > endDt) {
+                else if (r.archived && r.paymentStatus === 'PAID') {
                      actionBtn = `<button onclick="renewRes('${r._id}')" class="btn btn-restore" title="Obnovit PIN a posunout termín"><i class="fa-solid fa-lock"></i></button>`;
                 }
                 // Pokud je PIN platný a rezervace stále probíhá, zobrazí se tlačítko pro ukončení
-                else if (r.keyboardPwdId && r.paymentStatus === 'PAID') {
+                else if (r.keyboardPwdId && r.paymentStatus === 'PAID' && now <= endDt) {
                      actionBtn = `<button onclick="archiveRes('${r._id}')" class="btn btn-arch" title="Ukončit rezervaci"><i class="fa-solid fa-lock-open"></i></button>`;
                 }
 
@@ -878,15 +906,15 @@
                 tr.innerHTML = `
                     <td data-label="Vytvořeno">${createdHtml}</td>
                     <td data-label="ID">${checkLink}</td>
-                    <td data-label="Jméno"><b>${r.name || '-'}</b></td>
-                    <td data-label="Email" style="font-size:11px">${r.email || '-'}</td>
-                    <td data-label="Telefon" style="font-size:11px">${r.phone || '-'}</td>
+                    <td data-label="Jméno"><b>${esc(r.name || '-')}</b></td>
+                    <td data-label="Email" style="font-size:11px">${esc(r.email || '-')}</td>
+                    <td data-label="Telefon" style="font-size:11px">${esc(r.phone || '-')}</td>
                     <td data-label="Termín" style="font-size:12px">${termStr}</td>
                     <td data-label="Cena" style="font-weight:bold">${r.price} Kč</td>
                     <td data-label="GoPay" style="color:#dc3545">-${vals.fee} Kč</td>
                     <td data-label="Daň" style="color:#fd7e14">-${vals.tax} Kč</td>
                     <td data-label="Čistý zisk" style="color:#28a745; font-weight:bold">${vals.net} Kč</td>
-                    <td data-label="PIN" style="font-family:monospace;">${r.passcode || '-'}</td>
+                    <td data-label="PIN" style="font-family:monospace;">${esc(r.passcode || '-')}</td>
                     <td data-label="Stav PINu">${pinHtml}</td>
                     <td data-label="Stav">
                         <span class="badge ${statusClass}">${statusText}</span>
@@ -1052,7 +1080,7 @@
 
             // Iteruje přes všechny rezervace
             allReservations.forEach(res => {
-                if (res.paymentStatus === 'CANCELED') return; // Přeskočí zrušené rezervace
+                if (['CANCELED', 'REFUND_NEEDED'].includes(res.paymentStatus)) return; // Přeskočí zrušené rezervace
 
                 // Pokud rezervace zasahuje do daného dne
                 if (dateStr >= res.startDate && dateStr <= res.endDate) {
@@ -1128,65 +1156,47 @@
         // Archivuje rezervaci (ukončí platnost PINu a odešle email)
         async function archiveRes(id) {
             const reason = prompt("Zadejte důvod ukončení PINu (bude odeslán zákazníkovi):", "Ukončeno po dohodě"); // Zeptá se na důvod
-            if (reason !== null) { // Pokud uživatel zadá důvod a potvrdí
-                await fetch(`/admin/reservations/${id}/archive`, { // Odešle požadavek na archivaci
-                    method: "POST",
-                    headers: { "x-admin-password": localStorage.getItem("adminPass"), "Content-Type": "application/json" },
-                    body: JSON.stringify({ reason: reason })
-                });
-                alert("Ukončeno a email odeslán."); // Potvrzení
+            if (reason === null) return;
+            if (await adminCall(`/admin/reservations/${id}/archive`, "POST", { reason })) {
+                alert("Ukončeno" + (reason ? " a email odeslán." : "."));
                 checkAuth(); // Znovu načte data, aby se aktualizoval stav rezervace
             }
         }
 
         // Smaže rezervaci
         async function deleteRes(id) {
-            if(confirm("Smazat?")) { // Potvrdí smazání
-                await fetch(`/admin/reservations/${id}`, { // Odešle požadavek na smazání
-                    method: "DELETE",
-                    headers: { "x-admin-password": localStorage.getItem("adminPass") }
-                });
-                checkAuth(); // Znovu načte data
-            }
+            if (confirm("Smazat?") && await adminCall(`/admin/reservations/${id}`, "DELETE")) checkAuth();
+        }
+
+        // Potvrdí, že admin vrátil peníze v GoPay
+        async function markRefunded(id) {
+            if (!confirm("Peníze už jsou v GoPay vrácené? Toto tlačítko je samo nevrátí, jen skryje upozornění.")) return;
+            if (await adminCall(`/admin/reservations/${id}/refunded`, "POST")) checkAuth();
         }
 
         // Znovu odešle potvrzovací email
         async function resendEmail(id) {
-            await fetch(`/admin/reservations/${id}/resend-email`, {
-                method: "POST",
-                headers: { "x-admin-password": localStorage.getItem("adminPass") }
-            });
-            alert("Odesláno");
+            if (await adminCall(`/admin/reservations/${id}/resend-email`, "POST")) alert("Odesláno");
         }
 
         // Obnoví PIN a termín rezervace
         async function renewRes(id) {
             if(!confirm("Obnovit původní termín a vygenerovat nový PIN?")) return; // Potvrzení akce
 
-            const res = await fetch("/admin/reservations/" + id, { // Odešle požadavek na obnovení
-                method: "PUT",
-                headers: { "Content-Type": "application/json", "x-admin-password": localStorage.getItem("adminPass") },
-                body: JSON.stringify({ restore: true }) // Parametr pro obnovení
-            });
-
-            if(res.ok) {
-                alert("Obnoveno.");
+            const data = await adminCall("/admin/reservations/" + id, "PUT", { restore: true });
+            if (data) {
+                alert(data.pinPending ? "⚠️ Obnoveno, ale zámek PIN zatím nepřijal. Systém to zkouší dál." : "Obnoveno. Nový PIN: " + data.newPin);
                 checkAuth(); // Znovu načte data
             }
-            else if (res.status === 409) { // Chyba kolize termínu
-                alert("CHYBA: Nelze obnovit! Termín je již obsazen jinou rezervací.");
-            }
-            else { alert("Chyba při obnovování."); } // Obecná chyba
         }
 
         // Znovu se pokusí nastavit PIN v zámku pro existující rezervaci
         async function retryPin(id) {
-            if (!confirm("Opravdu chcete zkusit znovu nastavit PIN v zámku? Tento pokus použije již existující PIN rezervace.")) return; // Potvrzení akce
+            if (!confirm("Opravdu chcete zkusit znovu nastavit PIN v zámku? Vytvoří se nový PIN a pošle se zákazníkovi e-mailem.")) return; // Potvrzení akce
 
             try {
                 const res = await fetch(`/admin/reservations/${id}/retry-pin`, { // Odešle požadavek na opakování PINu
-                    method: "POST",
-                    headers: { "x-admin-password": localStorage.getItem("adminPass") }
+                    method: "POST"
                 });
 
                 if (res.ok) {
@@ -1205,8 +1215,7 @@
         async function resendPaymentLink(id) {
             if(!confirm("Znovu poslat email s odkazem na platbu?")) return; // Potvrzení akce
             const res = await fetch(`/admin/reservations/${id}/resend-extension-email`, { // Odešle požadavek
-                method: "POST",
-                headers: { "x-admin-password": localStorage.getItem("adminPass") }
+                method: "POST"
             });
             if(res.ok) alert("Odesláno"); else alert("Chyba");
         }
@@ -1246,22 +1255,23 @@
                 // Odeslání požadavku na vytvoření rezervace
                 const res = await fetch("/reserve-range", {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", "x-admin-password": localStorage.getItem("adminPass") },
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(body)
                 });
 
                 if (res.ok) { // Pokud server odpoví úspěšně
                     const data = await res.json();
                     if (data.mode === 'payment_link') { // Pokud byla vytvořena výzva k platbě
-                        alert("✅ Rezervace vytvořena. Email s odkazem na platbu byl odeslán.");
+                        alert(data.emailSent ? "✅ Rezervace vytvořena. Email s odkazem na platbu byl odeslán. Termín držíme 24 hodin." : "⚠️ Rezervace vytvořena, ale e-mail neodešel. Odkaz na platbu:\n" + data.paymentUrl);
                     } else { // Pokud byla rezervace vytvořena jako zaplacená
-                        alert("✅ Rezervace vytvořena a zaplacena. PIN odeslán.");
+                        alert(data.pinPending ? "⚠️ Rezervace vytvořena, ale zámek PIN zatím nepřijal. Systém to zkouší dál." : "✅ Rezervace vytvořena a zaplacena. PIN odeslán.");
                     }
                     checkAuth(); // Znovu načte data pro aktualizaci tabulky
                 } else if (res.status === 409) { // Chyba kolize termínu
                     alert("⛔ CHYBA: V tomto termínu již existuje jiná rezervace!");
                 } else { // Jiná chyba serveru
-                    alert("Chyba serveru.");
+                    const err = await res.json().catch(() => ({}));
+                    alert("❌ " + (err.error || "Chyba serveru."));
                 }
             } catch(e) { // Chyba sítě
                 alert("Kritická chyba: " + e.message);
@@ -1310,7 +1320,7 @@
                 // Odešle požadavek na server pro aktualizaci
                 const res = await fetch("/admin/reservations/" + id, {
                     method: "PUT",
-                    headers: { "Content-Type": "application/json", "x-admin-password": localStorage.getItem("adminPass") },
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
                 });
                 if(res.ok) {
@@ -1328,7 +1338,7 @@
         async function saveEditFree() {
             const res = await fetch("/admin/reservations/" + document.getElementById('edit-id').value, { // Odešle požadavek na PUT
                 method: "PUT",
-                headers: { "Content-Type": "application/json", "x-admin-password": localStorage.getItem("adminPass") },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     startDate: document.getElementById('edit-start').value,
                     endDate: document.getElementById('edit-end').value,
@@ -1340,14 +1350,15 @@
                 })
             });
             if(res.ok) {
-                alert("Uloženo.");
+                const data = await res.json();
+                alert(data.pinPending ? "⚠️ Uloženo, ale zámek nový PIN zatím nepřijal. Systém to zkouší dál." : "Uloženo.");
                 closeEditModal();
                 checkAuth();
             }
             else if (res.status === 409) { // Pokud dojde ke kolizi termínu
                 alert("Chyba (kolize termínu)?");
             }
-            else { alert("Chyba."); }
+            else { const d = await res.json().catch(() => ({})); alert("❌ " + (d.error || "Chyba.")); }
         }
 
         // Vytvoří výzvu k platbě za prodloužení rezervace
@@ -1370,7 +1381,7 @@
                 // Odeslání požadavku na server
                 const res = await fetch(`/admin/reservations/${id}/create-extension`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json", "x-admin-password": localStorage.getItem("adminPass") },
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(body)
                 });
                 if(res.ok) {
@@ -1393,6 +1404,12 @@
             else { el.innerText = "Cena beze změny"; el.style.color = "black"; } // Bez změny
         }
 
+        // Uvozovky v textu a znaky, které by Excel bral jako vzorec
+        function csvText(value) {
+            const s = String(value ?? "").replace(/"/g, '""');
+            return `"${/^[=@\-]/.test(s) || /^\+(?![\d\s]*$)/.test(s) ? "'" : ""}${s}"`;
+        }
+
         // Exportuje tabulku rezervací do CSV souboru
         function downloadCSV() {
             if (!currentFilteredData || currentFilteredData.length === 0) { alert("Žádná data k exportu."); return; } // Kontrola, zda jsou nějaká data
@@ -1402,7 +1419,7 @@
                 let vals = computedDataMap[r._id] || { fee: 0, tax: 0, net: 0 }; // Získá vypočtené hodnoty
                 // Sestaví řádek CSV
                 let row = [
-                    r.reservationCode, `"${r.name}"`, r.email, r.phone, // Základní údaje
+                    r.reservationCode, csvText(r.name), csvText(r.email), csvText(r.phone), // Základní údaje
                     new Date(r.created).toLocaleDateString("cs-CZ"), // Datum vytvoření
                     new Date(r.startDate).toLocaleDateString("cs-CZ") + " " + r.time, // Datum a čas od
                     new Date(r.endDate).toLocaleDateString("cs-CZ") + " " + (r.endTime || r.time), // Datum a čas do
