@@ -751,14 +751,14 @@ async function sendReservationEmail(data, pdfBuffer, isUpdate = false, paymentLi
     }
 }
 
-async function sendAdminNewReservationEmail(data) {
+async function sendAdminReservationEmail(data, isUpdate = false) {
     if (!BREVO_API_KEY) return;
     
     const startF = formatDateCz(data.startDate);
     const endF = formatDateCz(data.endDate);
     
     const htmlContent = `
-    <h2>Nová rezervace vozíku!</h2>
+    <h2>${isUpdate ? "Změna rezervace vozíku" : "Nová rezervace vozíku!"}</h2>
     <p><strong>Zákazník:</strong> ${escapeHtml(data.name)}</p>
     <p><strong>Telefon:</strong> ${escapeHtml(data.phone)}</p>
     <p><strong>Email:</strong> ${escapeHtml(data.email)}</p>
@@ -773,7 +773,7 @@ async function sendAdminNewReservationEmail(data) {
         sender: { name: "Vozík 24/7 System", email: SENDER_EMAIL },
         to: [{ email: ADMIN_NOTIFICATION_EMAIL, name: "Martin Husicka" }],
         replyTo: { email: data.email },
-        subject: sanitizeSubject(`NOVÁ REZERVACE: ${data.name} (${data.price} Kč)`),
+        subject: sanitizeSubject(`${isUpdate ? "ZMĚNA REZERVACE" : "NOVÁ REZERVACE"}: ${data.name} (${data.price} Kč)`),
         htmlContent: htmlContent
     };
 
@@ -983,7 +983,7 @@ function deliverReservation(id) {
             const sent = await sendReservationEmail(r, pdf, r.emailKind === 'update');
             if (sent) {
                 await Reservation.updateOne({ _id: id }, { $set: { emailPending: false, emailAttempts: 0 } });
-                await sendAdminNewReservationEmail(r);
+                await sendAdminReservationEmail(r, r.emailKind === 'update');
             } else {
                 const attempts = (r.emailAttempts || 0) + 1;
                 await Reservation.updateOne({ _id: id }, { $set: { emailAttempts: attempts } });

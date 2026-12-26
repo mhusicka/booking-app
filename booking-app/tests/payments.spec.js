@@ -154,6 +154,8 @@ test.describe('Platby, PIN a admin', () => {
     expect(Object.keys(s.pins)).toHaveLength(1);
     expect(s.pins[r.keyboardPwdId]).toBeUndefined();
     expect(await code(r.reservationCode)).toMatchObject({ endDate: dateFromToday(5), price: 470, pinPending: false });
+    const admin = s.emails.map((e) => e.subject).filter((x) => /(NOVÁ|ZMĚNA) REZERVACE: /.test(x));
+    expect(admin).toEqual([expect.stringMatching(/^NOVÁ/), expect.stringMatching(/^ZMĚNA/)]);
   });
 
   test('ukončení smaže PIN ze zámku a obnovení vydá nový', async ({ request }) => {
